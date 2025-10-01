@@ -12,10 +12,10 @@
         android:text="App is running... \nPlease keep this app open"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.263"
+        app:layout_constraintHorizontal_bias="0.259"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.107" />
+        app:layout_constraintVertical_bias="0.044" />
 
     <TextView
         android:id="@+id/infoText"
@@ -24,34 +24,141 @@
         android:text="Device name: \nDevice IP: \nDestination Server IP: \nFCM Token: \n"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.238"
+        app:layout_constraintHorizontal_bias="0.249"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.217" />
+        app:layout_constraintVertical_bias="0.147" />
+
+    <Button
+        android:id="@+id/startSimulationButton"
+        android:layout_width="370dp"
+        android:layout_height="43dp"
+        android:onClick="onStartButtonClick"
+        android:text="Start Simulation"
+        app:layout_constraintBottom_toTopOf="@+id/stopSimulationButton"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.57"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <Button
+        android:id="@+id/stopSimulationButton"
+        android:layout_width="370dp"
+        android:layout_height="43dp"
+        android:layout_marginBottom="4dp"
+        android:allowClickWhenDisabled="false"
+        android:onClick="onStopButtonClick"
+        android:text="Stop Simulation"
+        app:layout_constraintBottom_toTopOf="@+id/refreshButton"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.609"
+        app:layout_constraintStart_toStartOf="parent" />
 
     <Button
         android:id="@+id/refreshButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="250dp"
+        android:layout_width="370dp"
+        android:layout_height="43dp"
+        android:layout_marginBottom="12dp"
+        android:allowClickWhenDisabled="false"
         android:onClick="onRefreshBtnClick"
-        android:text="Refresh IP"
+        android:text="Refresh Button"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/infoText"
-        app:layout_constraintVertical_bias="0.0" />
+        app:layout_constraintHorizontal_bias="0.609"
+        app:layout_constraintStart_toStartOf="parent" />
 
-    <Button
-        android:id="@+id/startStopButton"
+    <Switch
+        android:id="@+id/fitBitSensorSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:text="Stop forwarding"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="24dp"
+        android:checked="true"
+        android:text="Fitbit Sensor"
+        app:layout_constraintBottom_toTopOf="@+id/audioSensorSwitch"
+        app:layout_constraintStart_toStartOf="@+id/audioSensorSwitch" />
+
+    <Switch
+        android:id="@+id/notificationsSwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="20dp"
+        android:checked="true"
+        android:text="Notifications"
+        app:layout_constraintBottom_toTopOf="@+id/fitBitSensorSwitch"
+        app:layout_constraintStart_toStartOf="@+id/fitBitSensorSwitch"
+        app:layout_constraintTop_toBottomOf="@+id/ipAddressText"
+        app:layout_constraintVertical_bias="0.906" />
+
+    <Switch
+        android:id="@+id/audioSensorSwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="32dp"
+        android:text="Audio Sensor"
+        app:layout_constraintBottom_toTopOf="@+id/nextSensorSwitch"
+        app:layout_constraintStart_toStartOf="@+id/nextSensorSwitch" />
+
+    <Switch
+        android:id="@+id/nextSensorSwitch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="44dp"
+        android:layout_marginBottom="56dp"
+        android:text="New Sensor"
+        app:layout_constraintBottom_toTopOf="@+id/startSimulationButton"
+        app:layout_constraintStart_toStartOf="parent" />
+
+    <View
+        android:id="@+id/divider"
+        android:layout_width="409dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="10dp"
+        android:background="?android:attr/listDivider"
+        app:layout_constraintTop_toBottomOf="@+id/infoText"
+        tools:layout_editor_absoluteX="1dp" />
+
+    <EditText
+        android:id="@+id/ipAddressText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:ems="10"
+        android:inputType="text"
         app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.915"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/refreshButton"
-        app:layout_constraintVertical_bias="0.0" />
+        app:layout_constraintTop_toTopOf="@+id/ipAddressTextView" />
+
+    <EditText
+        android:id="@+id/currentUserText"
+        android:layout_width="146dp"
+        android:layout_height="43dp"
+        android:ems="10"
+        android:inputType="text"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.698"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/currentUserTextView" />
+
+    <TextView
+        android:id="@+id/ipAddressTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:text="Current main Server IP"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.137"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/divider" />
+
+    <TextView
+        android:id="@+id/currentUserTextView"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Current main Server IP"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.137"
+        app:layout_constraintStart_toStartOf="parent"
+        tools:layout_editor_absoluteY="269dp" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

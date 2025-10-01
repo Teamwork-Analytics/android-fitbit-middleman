@@ -1,0 +1,306 @@
+package com.teamworkanalytics.simapp;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
+import android.Manifest;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.util.Log;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.Switch;
+
+import com.google.android.material.textfield.TextInputEditText;
+import com.teamworkanalytics.simapp.config.Config;
+import com.teamworkanalytics.simapp.services.FitbitService;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+import io.realm.Realm;
+import io.realm.mongodb.App;
+import io.realm.mongodb.AppConfiguration;
+import io.realm.mongodb.Credentials;
+import io.realm.mongodb.mongo.MongoClient;
+import io.realm.mongodb.mongo.MongoCollection;
+import io.realm.mongodb.mongo.MongoDatabase;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+
+import org.bson.Document;
+
+public class MainActivity extends AppCompatActivity {
+    // TODO: try configure app to increase background runtime/ always run on background
+    // Bug Found: 1. notification when in app will crash app
+    // TO FIX: The Firebase token is exposed on public repo. Please update a new one and remove from repo.
+
+    private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 100;
+    private static final String FIREBASE_NOTIFICATION_CHANNEL_ID = "firebase_notification_channel";
+    private static final String FIREBASE_NOTIFICATION_CHANNEL_NAME = "Analytic Simulation Messaging Service";
+    private static final String FIREBASE_NOTIFICATION_CHANNEL_DESCRIPTION = "Notification channel for messaging teaching team/nurses via Firebase messaging service.";
+
+    private App realmApp;
+    private String pcServerIp = "49.127.33.177"; // !!ChangeMe: Hardcoded ip for stability.
+    private boolean skipDatabaseIp = false; // !!ChangeMe: skip getting ip from database for stability
+
+    private Config config;
+
+    private boolean hasSimulationStarted; // Initial status for simulation
+
+    private ArrayList<Intent> availableServices;
+
+    private Map<Integer, Class> allFeatureFlagServicesMap;
+
+    // Life-Cycle Methods
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+
+        config = new Config(getPreferences(Context.MODE_PRIVATE));
+
+        // Initial values
+        availableServices = new ArrayList<>();
+        allFeatureFlagServicesMap = InitialiseAvailableServicesMap();
+        hasSimulationStarted = false;
+        changeSimulationStatus(hasSimulationStarted);
+
+        if (!skipDatabaseIp) {
+            // Initialize MongoDB Realm
+            Realm.init(this);
+            realmApp = new App(new AppConfiguration.Builder("middleman-realm-okirbgw").build());
+
+            // Log in to MongoDB Realm
+            realmApp.loginAsync(Credentials.anonymous(), it -> {
+                if (it.isSuccess()) {
+                    fetchServerIp();
+                } else {
+                    Log.e("MongoDB", "Failed to log in to MongoDB Realm", it.getError());
+                }
+            });
+        }
+
+        // Set default values for IP Address and current Value.
+        config.getActualUser();
+        pcServerIp = config.getMasterServerIP();
+        setIPAddress();
+
+        // Start ServerThread for receiving and forwarding data
+        // TODO subscribe the services in a list of services
+//        this.serverThread = new Thread(new ServerThread());
+//        this.serverThread.start();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        requestNotificationPermission();
+        createNotificationChannel();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // TODO This must be calling a list of services. And the services interrupt the Threads.
+//        // Shutdown DataThread's executor
+//        if (serverThread != null) {
+//            serverThread.interrupt();
+//        }
+//        // Close server socket when activity is destroyed
+//        try {
+//            if (serverSocket != null) {
+//                serverSocket.close();
+//            }
+//        } catch (Exception e) {
+//            e.printStackTrace();
+//        }
+    }
+
+    // Override Methods
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Permission was granted. Do action that requires this permission or display messages.
+            } else {
+                // Permission denied. Handle the feature without this permission or inform the user as necessary.
+            }
+        }
+    }
+
+    /**
+     * Method to request notification permission. Triggered when the app is installed or restarted
+     */
+    private void requestNotificationPermission() {
+        // Not checking SDK version as the code is built for the latest API (34)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.POST_NOTIFICATIONS},
+                    NOTIFICATION_PERMISSION_REQUEST_CODE);
+        }
+    }
+
+    /**
+     * Method to create notification channel. The channel created will be used in NotificationReceiver.
+     */
+    private void createNotificationChannel() {
+        int notificationImportance = NotificationManager.IMPORTANCE_HIGH;
+        NotificationChannel channel = new NotificationChannel(FIREBASE_NOTIFICATION_CHANNEL_ID,
+                FIREBASE_NOTIFICATION_CHANNEL_NAME, notificationImportance);
+        channel.setDescription(FIREBASE_NOTIFICATION_CHANNEL_DESCRIPTION);
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(channel);
+    }
+
+    /**
+     * Fetch the latest PC server IP address from MongoDB.
+     */
+    private void fetchServerIp() {
+        MongoClient mongoClient = realmApp.currentUser().getMongoClient("mongodb-atlas");
+        MongoDatabase database = mongoClient.getDatabase("devicedb");
+        MongoCollection<Document> serverInfoCollection = database.getCollection("ipaddresses");
+
+        serverInfoCollection.findOne(new Document("deviceId", "main-server")).getAsync(task -> {
+            if (task.isSuccess()) {
+                Document result = task.get();
+                pcServerIp = result.getString("ipAddress");
+                Log.d("ServerIP", "PC Server IP: " + pcServerIp);
+            } else {
+                Log.e("ServerIP", "Failed to find document", task.getError());
+            }
+        });
+    }
+
+    private void setIPAddress() {
+
+        ((EditText) findViewById(R.id.ipAddressText)).setText(pcServerIp);
+
+    }
+
+    // In your Activity or Fragment
+    private Map<Integer, Class> InitialiseAvailableServicesMap() {
+        Map<Integer, Class> allFeatureFlagServices = new HashMap<>();
+        allFeatureFlagServices.put(R.id.fitBitSensorSwitch, FitbitService.class);
+        allFeatureFlagServices.put(R.id.audioSensorSwitch, FitbitService.class);
+        allFeatureFlagServices.put(R.id.notificationsSwitch, FitbitService.class);
+        allFeatureFlagServices.put(R.id.nextSensorSwitch, FitbitService.class);
+
+        return allFeatureFlagServices;
+    }
+    private List<View> getAllFeatureFlagServices() {
+        Set<Integer> featureFlagIds = this.allFeatureFlagServicesMap.keySet();
+        List<View> allFeatureFlagServices = new ArrayList<>();
+        for (Integer id : featureFlagIds) {
+            allFeatureFlagServices.add(findViewById(id));
+        }
+        return allFeatureFlagServices;
+    }
+
+    private void setAllAvailableServices(@NonNull List<View> allFeatureFlagServices) {
+
+        // Reset everytime the AvailableServices
+        this.availableServices = new ArrayList<>();
+        for (View flag : allFeatureFlagServices) {
+            if (((Switch) flag).isChecked()) { // Needs the Cast.
+                Integer id = flag.getId();
+                Class classService = this.allFeatureFlagServicesMap.get(id);
+                Intent service = new Intent(this, classService);
+                this.availableServices.add(service);
+            }
+        }
+    }
+
+    private void startAllAvailableServices() {
+        for (Intent service : this.availableServices) {
+            ContextCompat.startForegroundService(this, service);
+        }
+    }
+
+    private void changeSimulationStatus(boolean simulationStarted) {
+
+        // Simulation Buttons
+        Button startButton = findViewById(R.id.startSimulationButton);
+        Button stopButton = findViewById(R.id.stopSimulationButton);
+        startButton.setEnabled(!simulationStarted);
+        stopButton.setEnabled(simulationStarted);
+
+        // Feature flags services. Change feature flags enabled/disabled.
+        for (View flag: this.getAllFeatureFlagServices()) {
+            flag.setEnabled(!simulationStarted);
+        }
+
+        this.hasSimulationStarted = simulationStarted;
+    }
+
+    public void onStartButtonClick(View view) {
+        // Start logic
+        this.setAllAvailableServices(this.getAllFeatureFlagServices());
+        this.startAllAvailableServices();
+        // Change the current simulation status
+        this.changeSimulationStatus(true);
+    }
+
+    public void onStopButtonClick(View view) {
+        // Stop logic
+        // Stop all services and their Threads.
+        // Change the current simulation status
+        this.changeSimulationStatus(false);
+    }
+
+    public void onRefreshBtnClick(View view) {
+        // Perform actions directly here, or call a method that handles the logic.
+        try {
+
+            MediaType JSON = MediaType.get("application/json");
+
+            OkHttpClient client = new OkHttpClient();
+            Random random = new Random();
+
+            String json = "{" + random.nextGaussian() + "}";
+
+            RequestBody body = RequestBody.create(JSON, json);
+            Request request = new Request.Builder()
+                    .url("http://127.0.0.1:3000/")
+                    .post(body)
+                    .build();
+
+            client.newCall(request).enqueue(new Callback() {
+
+                @Override
+                public void onFailure(Call call, IOException e) {
+                    Log.e("response", call.request().body().toString());
+                    call.request().body().toString();
+                }
+
+                @Override
+                public void onResponse(Call call, Response response) throws IOException {
+                    Log.d("Error", response.toString());
+                }
+
+
+            });
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+}
+
