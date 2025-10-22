@@ -25,7 +25,7 @@ public class MasterServerDataService extends Thread {
     private Socket socket;
     private String masterServerIP;
     private ExecutorService executor;
-    private String actualUser;
+    private String currentRole;
 
     /**
      * This constructor throws IOException
@@ -34,13 +34,26 @@ public class MasterServerDataService extends Thread {
     public MasterServerDataService() throws IOException {
 
         this.executor = Executors.newSingleThreadExecutor(); // Shared executor
-        // TODO change this to actual values.
-        this.actualUser = ""; // Config.ACTUAL_USER;
-        this.masterServerIP = ""; // Config.MASTER_SERVER_IP;
+    }
+
+    public void setCurrentRole(String currentRole) {
+        this.currentRole = currentRole;
+    }
+
+    public void setMasterServerIP(String masterServerIP) {
+        this.masterServerIP = masterServerIP;
     }
 
     public void run() {
         try {
+            if (masterServerIP == null) {
+                Log.e("ServerThread", "Master Server IP must be defined");
+            }
+
+            if (currentRole == null) {
+                Log.e("ServerThread", "Current Role must be defined");
+            }
+
             // The socket should be executed while the thread is running.
             this.socket = new ServerSocket(Config.HOSTING_PORT, 0, InetAddress.getLocalHost()).accept();
             BufferedReader input = new BufferedReader(new InputStreamReader(socket.getInputStream()));
@@ -88,7 +101,7 @@ public class MasterServerDataService extends Thread {
     private String modifyUserData(String data) {
         try {
             JSONObject jsonObject = new JSONObject(data);
-            jsonObject.put("user", actualUser); // Modify user value
+            jsonObject.put("user", currentRole); // Modify user value
             return jsonObject.toString();
         } catch (Exception e) {
             e.printStackTrace();

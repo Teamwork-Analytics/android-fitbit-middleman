@@ -1,26 +1,36 @@
 package com.teamworkanalytics.simapp;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
+
 import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.MediaPlayer;
+import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Switch;
+import android.widget.Toast;
 
 import com.google.android.material.textfield.TextInputEditText;
 import com.teamworkanalytics.simapp.config.Config;
+import com.teamworkanalytics.simapp.services.AudioService;
 import com.teamworkanalytics.simapp.services.FitbitService;
 
+import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,14 +61,13 @@ public class MainActivity extends AppCompatActivity {
     // Bug Found: 1. notification when in app will crash app
     // TO FIX: The Firebase token is exposed on public repo. Please update a new one and remove from repo.
 
+    private static final int AUDIO_REQUEST_CODE = 200;
     private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 100;
     private static final String FIREBASE_NOTIFICATION_CHANNEL_ID = "firebase_notification_channel";
     private static final String FIREBASE_NOTIFICATION_CHANNEL_NAME = "Analytic Simulation Messaging Service";
     private static final String FIREBASE_NOTIFICATION_CHANNEL_DESCRIPTION = "Notification channel for messaging teaching team/nurses via Firebase messaging service.";
-
-    private App realmApp;
-    private String pcServerIp = "49.127.33.177"; // !!ChangeMe: Hardcoded ip for stability.
-    private boolean skipDatabaseIp = false; // !!ChangeMe: skip getting ip from database for stability
+    private String pcServerIp;
+    private String currentRole;
 
     private Config config;
 
@@ -82,25 +91,11 @@ public class MainActivity extends AppCompatActivity {
         hasSimulationStarted = false;
         changeSimulationStatus(hasSimulationStarted);
 
-        if (!skipDatabaseIp) {
-            // Initialize MongoDB Realm
-            Realm.init(this);
-            realmApp = new App(new AppConfiguration.Builder("middleman-realm-okirbgw").build());
-
-            // Log in to MongoDB Realm
-            realmApp.loginAsync(Credentials.anonymous(), it -> {
-                if (it.isSuccess()) {
-                    fetchServerIp();
-                } else {
-                    Log.e("MongoDB", "Failed to log in to MongoDB Realm", it.getError());
-                }
-            });
-        }
-
         // Set default values for IP Address and current Value.
-        config.getActualUser();
+        currentRole = config.getActualUser();
         pcServerIp = config.getMasterServerIP();
         setIPAddress();
+        setCurrentRole();
 
         // Start ServerThread for receiving and forwarding data
         // TODO subscribe the services in a list of services
@@ -111,8 +106,11 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onStart() {
         super.onStart();
-        requestNotificationPermission();
-        createNotificationChannel();
+//        requestNotificationPermission();
+//        createNotificationChannel();
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            requestAudioPermission();
+        }
     }
 
     @Override
@@ -144,6 +142,14 @@ public class MainActivity extends AppCompatActivity {
                 // Permission denied. Handle the feature without this permission or inform the user as necessary.
             }
         }
+
+        if (requestCode == AUDIO_REQUEST_CODE) {
+            if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                // Permission was granted. Do action that requires this permission or display messages.
+            } else {
+                // Permission denied. Handle the feature without this permission or inform the user as necessary.
+            }
+        }
     }
 
     /**
@@ -160,6 +166,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
+     * Method to request notification permission. Triggered when the app is installed or restarted
+     */
+    @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private void requestAudioPermission() {
+        // Not checking SDK version as the code is built for the latest API (34)
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.FOREGROUND_SERVICE_MICROPHONE)
+                == PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this,
+                    new String[]{Manifest.permission.FOREGROUND_SERVICE_MICROPHONE, Manifest.permission.RECORD_AUDIO},
+                    AUDIO_REQUEST_CODE);
+        }
+    }
+
+    /**
      * Method to create notification channel. The channel created will be used in NotificationReceiver.
      */
     private void createNotificationChannel() {
@@ -171,38 +191,21 @@ public class MainActivity extends AppCompatActivity {
         manager.createNotificationChannel(channel);
     }
 
-    /**
-     * Fetch the latest PC server IP address from MongoDB.
-     */
-    private void fetchServerIp() {
-        MongoClient mongoClient = realmApp.currentUser().getMongoClient("mongodb-atlas");
-        MongoDatabase database = mongoClient.getDatabase("devicedb");
-        MongoCollection<Document> serverInfoCollection = database.getCollection("ipaddresses");
-
-        serverInfoCollection.findOne(new Document("deviceId", "main-server")).getAsync(task -> {
-            if (task.isSuccess()) {
-                Document result = task.get();
-                pcServerIp = result.getString("ipAddress");
-                Log.d("ServerIP", "PC Server IP: " + pcServerIp);
-            } else {
-                Log.e("ServerIP", "Failed to find document", task.getError());
-            }
-        });
+    private void setIPAddress() {
+        ((EditText) findViewById(R.id.ipAddressText)).setText(pcServerIp);
     }
 
-    private void setIPAddress() {
-
-        ((EditText) findViewById(R.id.ipAddressText)).setText(pcServerIp);
-
+    private void setCurrentRole() {
+        ((EditText) findViewById(R.id.currentUserText)).setText(currentRole);
     }
 
     // In your Activity or Fragment
     private Map<Integer, Class> InitialiseAvailableServicesMap() {
         Map<Integer, Class> allFeatureFlagServices = new HashMap<>();
         allFeatureFlagServices.put(R.id.fitBitSensorSwitch, FitbitService.class);
-        allFeatureFlagServices.put(R.id.audioSensorSwitch, FitbitService.class);
-        allFeatureFlagServices.put(R.id.notificationsSwitch, FitbitService.class);
-        allFeatureFlagServices.put(R.id.nextSensorSwitch, FitbitService.class);
+        allFeatureFlagServices.put(R.id.audioSensorSwitch, AudioService.class);
+//        allFeatureFlagServices.put(R.id.notificationsSwitch, FitbitService.class);
+//        allFeatureFlagServices.put(R.id.nextSensorSwitch, FitbitService.class);
 
         return allFeatureFlagServices;
     }
@@ -224,6 +227,10 @@ public class MainActivity extends AppCompatActivity {
                 Integer id = flag.getId();
                 Class classService = this.allFeatureFlagServicesMap.get(id);
                 Intent service = new Intent(this, classService);
+
+                service.putExtra(Config.ACTUAL_ROLE_KEY, currentRole);
+                service.putExtra(Config.MASTER_SERVER_IP_KEY, pcServerIp);
+
                 this.availableServices.add(service);
             }
         }
@@ -231,8 +238,45 @@ public class MainActivity extends AppCompatActivity {
 
     private void startAllAvailableServices() {
         for (Intent service : this.availableServices) {
-            ContextCompat.startForegroundService(this, service);
+//            ContextCompat.startForegroundService(this, service);
+            startService(service);
         }
+    }
+
+    private void stopAllAvailableServices() {
+        for (Intent service : this.availableServices) {
+            stopService(service);
+        }
+    }
+
+    private void playTheLastRecording() {
+        MediaPlayer mediaPlayer = new MediaPlayer();
+        // TODO please pleaase do not use hardcodded values.
+        String filePath = getExternalFilesDir(null).getAbsolutePath() + "/" + 506 + "_audio_"  + currentRole +".3gp";
+        try {
+            mediaPlayer.setDataSource(filePath);
+            mediaPlayer.prepare();
+            mediaPlayer.start();
+        } catch (IOException e) {
+            Log.e("AUDIO", "prepare() failed");
+        }
+    }
+
+    private void listAllAudios() {
+
+        File[] files = getExternalFilesDirs(null);
+        ArrayList<String> audioFiles = new ArrayList<>();
+
+        for (File file : files) {
+            if (file.getName().contains("_audio_")) {
+                audioFiles.add(file.getAbsolutePath());
+            }
+        }
+
+//        ArrayAdapter<String>;
+
+
+
     }
 
     private void changeSimulationStatus(boolean simulationStarted) {
@@ -264,43 +308,45 @@ public class MainActivity extends AppCompatActivity {
         // Stop all services and their Threads.
         // Change the current simulation status
         this.changeSimulationStatus(false);
+        this.stopAllAvailableServices();
     }
 
     public void onRefreshBtnClick(View view) {
         // Perform actions directly here, or call a method that handles the logic.
-        try {
-
-            MediaType JSON = MediaType.get("application/json");
-
-            OkHttpClient client = new OkHttpClient();
-            Random random = new Random();
-
-            String json = "{" + random.nextGaussian() + "}";
-
-            RequestBody body = RequestBody.create(JSON, json);
-            Request request = new Request.Builder()
-                    .url("http://127.0.0.1:3000/")
-                    .post(body)
-                    .build();
-
-            client.newCall(request).enqueue(new Callback() {
-
-                @Override
-                public void onFailure(Call call, IOException e) {
-                    Log.e("response", call.request().body().toString());
-                    call.request().body().toString();
-                }
-
-                @Override
-                public void onResponse(Call call, Response response) throws IOException {
-                    Log.d("Error", response.toString());
-                }
-
-
-            });
-        } catch (Exception e) {
-            throw new RuntimeException(e);
-        }
+        playTheLastRecording();
+//        try {
+//
+//            MediaType JSON = MediaType.get("application/json");
+//
+//            OkHttpClient client = new OkHttpClient();
+//            Random random = new Random();
+//
+//            String json = "{" + random.nextGaussian() + "}";
+//
+//            RequestBody body = RequestBody.create(JSON, json);
+//            Request request = new Request.Builder()
+//                    .url("http://127.0.0.1:3000/")
+//                    .post(body)
+//                    .build();
+//
+//            client.newCall(request).enqueue(new Callback() {
+//
+//                @Override
+//                public void onFailure(Call call, IOException e) {
+//                    Log.e("response", call.request().body().toString());
+//                    call.request().body().toString();
+//                }
+//
+//                @Override
+//                public void onResponse(Call call, Response response) throws IOException {
+//                    Log.d("Error", response.toString());
+//                }
+//
+//
+//            });
+//        } catch (Exception e) {
+//            throw new RuntimeException(e);
+//        }
     }
 }
 

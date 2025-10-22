@@ -37,7 +37,7 @@
         android:text="Start Simulation"
         app:layout_constraintBottom_toTopOf="@+id/stopSimulationButton"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.57"
+        app:layout_constraintHorizontal_bias="0.609"
         app:layout_constraintStart_toStartOf="parent" />
 
     <Button
@@ -70,44 +70,43 @@
         android:id="@+id/fitBitSensorSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginBottom="24dp"
+        android:layout_marginStart="64dp"
+        android:layout_marginTop="28dp"
         android:checked="true"
         android:text="Fitbit Sensor"
-        app:layout_constraintBottom_toTopOf="@+id/audioSensorSwitch"
-        app:layout_constraintStart_toStartOf="@+id/audioSensorSwitch" />
+        app:layout_constraintStart_toEndOf="@+id/notificationsSwitch"
+        app:layout_constraintTop_toBottomOf="@+id/currentUserText" />
 
     <Switch
         android:id="@+id/notificationsSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="20dp"
+        android:layout_marginStart="56dp"
+        android:layout_marginTop="52dp"
         android:checked="true"
         android:text="Notifications"
-        app:layout_constraintBottom_toTopOf="@+id/fitBitSensorSwitch"
-        app:layout_constraintStart_toStartOf="@+id/fitBitSensorSwitch"
-        app:layout_constraintTop_toBottomOf="@+id/ipAddressText"
-        app:layout_constraintVertical_bias="0.906" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/currentUserTextView" />
 
     <Switch
         android:id="@+id/audioSensorSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="4dp"
-        android:layout_marginBottom="32dp"
+        android:layout_marginStart="56dp"
+        android:layout_marginTop="28dp"
         android:text="Audio Sensor"
-        app:layout_constraintBottom_toTopOf="@+id/nextSensorSwitch"
-        app:layout_constraintStart_toStartOf="@+id/nextSensorSwitch" />
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/notificationsSwitch" />
 
     <Switch
         android:id="@+id/nextSensorSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="44dp"
-        android:layout_marginBottom="56dp"
+        android:layout_marginStart="60dp"
+        android:layout_marginTop="28dp"
         android:text="New Sensor"
-        app:layout_constraintBottom_toTopOf="@+id/startSimulationButton"
-        app:layout_constraintStart_toStartOf="parent" />
+        app:layout_constraintStart_toEndOf="@+id/audioSensorSwitch"
+        app:layout_constraintTop_toBottomOf="@+id/fitBitSensorSwitch" />
 
     <View
         android:id="@+id/divider"
@@ -117,6 +116,15 @@
         android:background="?android:attr/listDivider"
         app:layout_constraintTop_toBottomOf="@+id/infoText"
         tools:layout_editor_absoluteX="1dp" />
+
+    <View
+        android:id="@+id/divider2"
+        android:layout_width="409dp"
+        android:layout_height="1dp"
+        android:layout_marginTop="28dp"
+        android:background="?android:attr/listDivider"
+        app:layout_constraintTop_toBottomOf="@+id/nextSensorSwitch"
+        tools:layout_editor_absoluteX="-14dp" />
 
     <EditText
         android:id="@+id/ipAddressText"
@@ -155,10 +163,19 @@
         android:id="@+id/currentUserTextView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Current main Server IP"
+        android:layout_marginTop="52dp"
+        android:text="Current Role/Colour"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.137"
         app:layout_constraintStart_toStartOf="parent"
-        tools:layout_editor_absoluteY="269dp" />
+        app:layout_constraintTop_toBottomOf="@+id/ipAddressTextView" />
+
+    <ListView
+        android:id="@+id/audioListView"
+        android:layout_width="322dp"
+        android:layout_height="103dp"
+        android:layout_marginTop="8dp"
+        app:layout_constraintTop_toBottomOf="@+id/divider2"
+        tools:layout_editor_absoluteX="49dp" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

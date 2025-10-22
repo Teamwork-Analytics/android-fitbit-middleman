@@ -4,13 +4,14 @@ import android.app.Service;
 import android.content.Intent;
 import android.os.IBinder;
 
+import com.teamworkanalytics.simapp.config.Config;
 import com.teamworkanalytics.simapp.data.MasterServerDataService;
 
 import java.io.IOException;
 
 public class FitbitService extends Service {
 
-    private Thread dataServerThread;
+    private MasterServerDataService dataServerThread;
 
     public FitbitService() throws IOException {
         this.dataServerThread = new MasterServerDataService();
@@ -22,7 +23,13 @@ public class FitbitService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        this.dataServerThread.start();
+
+        String currentRole = intent.getStringExtra(Config.ACTUAL_ROLE_KEY);
+        String masterServerIP = intent.getStringExtra(Config.MASTER_SERVER_IP_KEY);
+
+        dataServerThread.setCurrentRole(currentRole);
+        dataServerThread.setMasterServerIP(masterServerIP);
+        dataServerThread.start();
         return super.onStartCommand(intent, flags, startId);
     }
 
