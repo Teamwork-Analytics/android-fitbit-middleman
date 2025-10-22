@@ -22,6 +22,9 @@ import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ListAdapter;
+import android.widget.ListView;
+import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.Toast;
 
@@ -97,19 +100,17 @@ public class MainActivity extends AppCompatActivity {
         setIPAddress();
         setCurrentRole();
 
-        // Start ServerThread for receiving and forwarding data
-        // TODO subscribe the services in a list of services
-//        this.serverThread = new Thread(new ServerThread());
-//        this.serverThread.start();
+        listAllAudios();
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-//        requestNotificationPermission();
-//        createNotificationChannel();
+        // If SDK is TIRAMISU (XIAOMI 11) only request audio_record
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            requestAudioPermission();
+            requestAudioPermissionUpsideDownCake();
+        } else {
+            requestAudioPermissionTiramisu();
         }
     }
 
@@ -168,14 +169,18 @@ public class MainActivity extends AppCompatActivity {
     /**
      * Method to request notification permission. Triggered when the app is installed or restarted
      */
+    private void requestAudioPermissionTiramisu() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.RECORD_AUDIO}, AUDIO_REQUEST_CODE);
+        }
+    }
+    /**
+     * Method to request notification permission. Triggered when the app is installed or restarted
+     */
     @RequiresApi(api = Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private void requestAudioPermission() {
-        // Not checking SDK version as the code is built for the latest API (34)
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.FOREGROUND_SERVICE_MICROPHONE)
-                == PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this,
-                    new String[]{Manifest.permission.FOREGROUND_SERVICE_MICROPHONE, Manifest.permission.RECORD_AUDIO},
-                    AUDIO_REQUEST_CODE);
+    private void requestAudioPermissionUpsideDownCake() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.FOREGROUND_SERVICE_MICROPHONE, Manifest.permission.RECORD_AUDIO}, AUDIO_REQUEST_CODE);
         }
     }
 
@@ -252,7 +257,10 @@ public class MainActivity extends AppCompatActivity {
     private void playTheLastRecording() {
         MediaPlayer mediaPlayer = new MediaPlayer();
         // TODO please pleaase do not use hardcodded values.
-        String filePath = getExternalFilesDir(null).getAbsolutePath() + "/" + 506 + "_audio_"  + currentRole +".3gp";
+
+        Spinner listView = findViewById(R.id.spinnerAudioList);
+        String filePath  = (String) listView.getSelectedItem();
+
         try {
             mediaPlayer.setDataSource(filePath);
             mediaPlayer.prepare();
@@ -262,21 +270,33 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+
     private void listAllAudios() {
 
         File[] files = getExternalFilesDirs(null);
         ArrayList<String> audioFiles = new ArrayList<>();
 
         for (File file : files) {
-            if (file.getName().contains("_audio_")) {
-                audioFiles.add(file.getAbsolutePath());
+            if (file.isDirectory()) {
+                for (File subFile : file.listFiles()) {
+                    if (subFile.getName().contains("_audio_")) {
+                        audioFiles.add(subFile.getAbsolutePath());
+                    }
+                }
+            } else {
+                if (file.getName().contains("_audio_")) {
+                    audioFiles.add(file.getAbsolutePath());
+                }
             }
         }
 
-//        ArrayAdapter<String>;
-
-
-
+        Spinner listView = findViewById(R.id.spinnerAudioList);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+                this,
+                android.R.layout.simple_selectable_list_item,
+                audioFiles
+        );
+        listView.setAdapter(adapter);
     }
 
     private void changeSimulationStatus(boolean simulationStarted) {
@@ -311,9 +331,33 @@ public class MainActivity extends AppCompatActivity {
         this.stopAllAvailableServices();
     }
 
-    public void onRefreshBtnClick(View view) {
-        // Perform actions directly here, or call a method that handles the logic.
+
+    public void onPlayBtnClick(View view) {
         playTheLastRecording();
+    }
+    public void onDeleteBtnClick(View view) {
+        File[] files = getExternalFilesDirs(null);
+        ArrayList<String> audioFiles = new ArrayList<>();
+
+        for (File file : files) {
+            if (file.isDirectory()) {
+                for (File subFile : file.listFiles()) {
+                    if (subFile.getName().contains("_audio_")) {
+                        subFile.delete();
+                    }
+                }
+            } else {
+                if (file.getName().contains("_audio_")) {
+                    file.delete();
+                }
+            }
+        }
+
+    }
+    public void onRefreshBtnClick(View view) {
+        listAllAudios();
+        // Perform actions directly here, or call a method that handles the logic.
+
 //        try {
 //
 //            MediaType JSON = MediaType.get("application/json");

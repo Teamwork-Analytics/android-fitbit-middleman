@@ -1,5 +1,6 @@
 package com.teamworkanalytics.simapp.services;
 
+import android.Manifest;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -8,6 +9,8 @@ import android.media.AudioManager;
 import android.os.IBinder;
 import android.media.MediaRecorder;
 import android.util.Log;
+
+import androidx.annotation.RequiresPermission;
 
 import com.teamworkanalytics.simapp.config.Config;
 import com.teamworkanalytics.simapp.data.AudioDataRecordingService;
@@ -23,18 +26,18 @@ public class AudioService extends Service {
     public AudioService() {
         String myService = "MySevice";
     }
+    @RequiresPermission(Manifest.permission.RECORD_AUDIO)
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         audioManager = (AudioManager) getApplication().getSystemService(Context.AUDIO_SERVICE);
-
         String currentRole = intent.getStringExtra(Config.ACTUAL_ROLE_KEY);
         String simulationId = "506";
         AudioDeviceInfo selectedMic = findMicDevice();
-        filePath = getExternalFilesDir(null).getAbsolutePath() + "/" + simulationId + "_audio_"  + currentRole +".3gp";
+        filePath = getExternalFilesDir(null).getAbsolutePath() + "/" + simulationId + "_audio_"  + currentRole + "_";
 
         try {
             audioThread = new AudioDataRecordingService(audioManager, filePath, selectedMic, getApplicationContext());
-            audioThread.run();
+            audioThread.startRecording();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
