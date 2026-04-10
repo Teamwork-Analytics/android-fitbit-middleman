@@ -51,4 +51,6 @@ dependencies {
     // https://firebase.google.com/docs/android/setup#available-libraries
     implementation 'com.google.firebase:firebase-messaging'
 
+    implementation 'com.squareup.okhttp3:okhttp:5.3.0'
+
 }

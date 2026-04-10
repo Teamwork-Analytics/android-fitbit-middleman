@@ -8,7 +8,6 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
@@ -25,14 +24,14 @@
         <service
             android:name=".services.FitbitService"
             android:enabled="true"
-            android:exported="true"
-            android:permission="TODO" />
+            android:exported="false"
+            android:permission="android.permission.FOREGROUND_SERVICE" />
         <service
             android:name=".services.AudioService"
             android:enabled="true"
-            android:exported="true"
-            android:foregroundServiceType="microphone"
-            android:permission="TODO" />
+            android:exported="false"
+            android:foregroundServiceType="microphone|microphone"
+            android:permission="android.permission.FOREGROUND_SERVICE" />
 
         <activity
             android:name=".MainActivity"

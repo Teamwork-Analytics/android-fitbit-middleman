@@ -14,10 +14,10 @@
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.259"
+        app:layout_constraintHorizontal_bias="0.072"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.044" />
+        app:layout_constraintVertical_bias="0.047" />
 
     <TextView
         android:id="@+id/infoText"
@@ -27,23 +27,10 @@
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.249"
+        app:layout_constraintHorizontal_bias="0.065"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintVertical_bias="0.147" />
-
-    <Button
-        android:id="@+id/startSimulationButton"
-        android:layout_width="146dp"
-        android:layout_height="64dp"
-        android:layout_marginStart="44dp"
-        android:layout_marginTop="28dp"
-        android:onClick="onStartButtonClick"
-        android:text="Start Simulation"
-        app:layout_constraintBottom_toTopOf="@+id/refreshButton"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/spinnerAudioList"
-        app:layout_constraintVertical_bias="0.961" />
+        app:layout_constraintVertical_bias="0.12" />
 
     <Button
         android:id="@+id/stopSimulationButton"
@@ -57,7 +44,21 @@
         app:layout_constraintHorizontal_bias="0.436"
         app:layout_constraintStart_toEndOf="@+id/startSimulationButton"
         app:layout_constraintTop_toBottomOf="@+id/playButton"
-        app:layout_constraintVertical_bias="0.966" />
+        app:layout_constraintVertical_bias="0.928" />
+
+    <Button
+        android:id="@+id/deleteFiles"
+        android:layout_width="151dp"
+        android:layout_height="63dp"
+        android:layout_marginEnd="32dp"
+        android:layout_marginBottom="40dp"
+        android:allowClickWhenDisabled="false"
+        android:onClick="onDeleteBtnClick"
+        android:text="Delete Files"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.805"
+        app:layout_constraintStart_toEndOf="@+id/refreshButton" />
 
     <Button
         android:id="@+id/playButton"
@@ -74,44 +75,42 @@
         app:layout_constraintTop_toBottomOf="@+id/divider2" />
 
     <Button
-        android:id="@+id/deleteFiles"
-        android:layout_width="151dp"
-        android:layout_height="63dp"
-        android:layout_marginEnd="32dp"
-        android:layout_marginBottom="52dp"
-        android:allowClickWhenDisabled="false"
-        android:onClick="onDeleteBtnClick"
-        android:text="Delete Files"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.777"
-        app:layout_constraintStart_toEndOf="@+id/refreshButton" />
-
-    <Button
         android:id="@+id/refreshButton"
         android:layout_width="148dp"
         android:layout_height="64dp"
         android:layout_marginStart="44dp"
-        android:layout_marginBottom="52dp"
+        android:layout_marginBottom="40dp"
         android:allowClickWhenDisabled="false"
         android:onClick="onRefreshBtnClick"
         android:text="Refresh"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent" />
 
+    <Button
+        android:id="@+id/startSimulationButton"
+        android:layout_width="146dp"
+        android:layout_height="64dp"
+        android:layout_marginStart="44dp"
+        android:layout_marginTop="28dp"
+        android:onClick="onStartButtonClick"
+        android:text="Start Simulation"
+        app:layout_constraintBottom_toTopOf="@+id/refreshButton"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/spinnerAudioList"
+        app:layout_constraintVertical_bias="1.0" />
+
     <Switch
         android:id="@+id/fitBitSensorSwitch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="64dp"
-        android:layout_marginTop="40dp"
         android:checked="true"
         android:text="Fitbit Sensor"
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="0.0"
         app:layout_constraintStart_toEndOf="@+id/notificationsSwitch"
-        app:layout_constraintTop_toBottomOf="@+id/currentUserText" />
+        app:layout_constraintTop_toTopOf="@+id/notificationsSwitch" />
 
     <Switch
         android:id="@+id/notificationsSwitch"
@@ -169,22 +168,34 @@
 
     <EditText
         android:id="@+id/ipAddressText"
-        android:layout_width="158dp"
-        android:layout_height="46dp"
+        android:layout_width="153dp"
+        android:layout_height="45dp"
         android:ems="10"
         android:inputType="text"
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.625"
+        app:layout_constraintHorizontal_bias="0.449"
         app:layout_constraintStart_toEndOf="@+id/ipAddressTextView"
         app:layout_constraintTop_toTopOf="@+id/ipAddressTextView" />
 
     <EditText
+        android:id="@+id/simulationIdText"
+        android:layout_width="154dp"
+        android:layout_height="43dp"
+        android:ems="10"
+        android:inputType="text"
+        android:textColor="?attr/colorOnSecondary"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintHorizontal_bias="0.454"
+        app:layout_constraintStart_toEndOf="@+id/simulationIdTextView"
+        app:layout_constraintTop_toTopOf="@+id/simulationIdTextView" />
+
+    <EditText
         android:id="@+id/currentUserText"
-        android:layout_width="137dp"
-        android:layout_height="39dp"
+        android:layout_width="141dp"
+        android:layout_height="40dp"
         android:layout_marginStart="59dp"
-        android:layout_marginTop="16dp"
+        android:layout_marginTop="4dp"
         android:layout_marginEnd="60dp"
         android:ems="10"
         android:inputType="text"
@@ -193,15 +204,26 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHorizontal_bias="1.0"
         app:layout_constraintStart_toEndOf="@+id/currentUserTextView"
-        app:layout_constraintTop_toBottomOf="@+id/ipAddressText" />
+        app:layout_constraintTop_toTopOf="@+id/currentUserTextView" />
 
     <TextView
         android:id="@+id/ipAddressTextView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
-        android:layout_marginTop="32dp"
+        android:layout_marginTop="48dp"
         android:text="Current main Server IP"
+        android:textColor="?attr/colorOnSecondary"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@+id/simulationIdTextView" />
+
+    <TextView
+        android:id="@+id/simulationIdTextView"
+        android:layout_width="145dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="12dp"
+        android:text="Simulation Id"
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/divider" />
@@ -210,7 +232,7 @@
         android:id="@+id/currentUserTextView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="52dp"
+        android:layout_marginTop="40dp"
         android:text="Current Role/Colour"
         android:textColor="?attr/colorOnSecondary"
         app:layout_constraintEnd_toEndOf="parent"

@@ -1,5 +1,6 @@
 package com.teamworkanalytics.simapp.data;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.nio.ByteBuffer;
@@ -13,6 +14,7 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.media.AudioDeviceInfo;
 import android.media.AudioFormat;
@@ -23,8 +25,10 @@ import android.util.Log;
 
 import androidx.annotation.RequiresPermission;
 
+import com.teamworkanalytics.simapp.config.DataStatus;
+
 public class AudioDataRecordingService {
-    private static final long CHUNK_DURATION_MS = (5 * 1000);  // Minutes * 60 seconds * 1000 miliseconds
+    private static final long CHUNK_DURATION_MS =  10 * 1000;  // Minutes * 60 seconds * 1000 miliseconds
 
     private Timer timer;
     public static final int SAMPLE_RATE = 16_000;
@@ -41,6 +45,7 @@ public class AudioDataRecordingService {
     private final Object chunkLock;
     private ScheduledExecutorService executor;
     private int currentChunkNumber;
+    private String currentChunkStatus;
     private String filePath;
     private String currentChunkFilePath;
     private AudioDeviceInfo selectedMic;
@@ -48,10 +53,14 @@ public class AudioDataRecordingService {
     public AudioDataRecordingService(AudioManager manager, String pFilePath, AudioDeviceInfo deviceInfo, Context context) throws IOException {
 
         executor = Executors.newSingleThreadScheduledExecutor(); // Shared executor
+
         currentChunkNumber = 0;
+        currentChunkStatus = DataStatus.START;
         currentDataBytes = 0;
+
         filePath = pFilePath;
-        currentChunkFilePath =  filePath + currentChunkNumber  + ".wav";
+        currentChunkFilePath =  getCurrentChunkFilePath();
+
         selectedMic = deviceInfo;
         chunkLock = new Object();
 
@@ -121,7 +130,8 @@ public class AudioDataRecordingService {
     }
     public void startNewChunk() throws IOException {
         currentChunkNumber++;
-        currentChunkFilePath =  filePath + currentChunkNumber  + ".wav";
+        currentChunkStatus = DataStatus.START;
+        currentChunkFilePath =  getCurrentChunkFilePath();
 
         synchronized (chunkLock) {
             currentChunk = new RandomAccessFile(currentChunkFilePath, "rw");
@@ -131,11 +141,17 @@ public class AudioDataRecordingService {
         }
     }
     public void endCurrentChunk() throws IOException {
+        currentChunkStatus  = DataStatus.PENDING;
+        String currentChunkFilePathNextStatus = getCurrentChunkFilePath();
         synchronized (chunkLock) {
             if (currentChunk != null) {
                 try {
                     // Fill in the RIFF/WAVE header with the real sizes
                     finalizeWavHeader(currentChunk, currentDataBytes);
+                    // Rename file to have the next status
+                    File currentChunkFile = new File(currentChunkFilePath);
+                    boolean isRenamed = currentChunkFile.renameTo(new File(currentChunkFilePathNextStatus));
+                    Log.i("AUDIO", "Current chunk renamed: " + isRenamed);
                 } catch (IOException e) {
                     Log.e("AUDIO", Arrays.toString(e.getStackTrace()));
                 } finally {
@@ -145,6 +161,11 @@ public class AudioDataRecordingService {
             }
             currentDataBytes = 0;
         }
+    }
+
+    @SuppressLint("DefaultLocale")
+    public String getCurrentChunkFilePath(){
+        return String.format("%s_%d_%s.wav", filePath, currentChunkNumber, currentChunkStatus);
     }
     private void finalizeWavHeader(RandomAccessFile raf, long dataBytes) throws IOException {
         // RIFF chunk size = 36 + dataBytes

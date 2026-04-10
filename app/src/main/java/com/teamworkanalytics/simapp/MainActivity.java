@@ -1,7 +1,5 @@
 package com.teamworkanalytics.simapp;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.RequiresApi;
 import androidx.appcompat.app.AppCompatActivity;
@@ -9,6 +7,7 @@ import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
@@ -17,17 +16,17 @@ import android.content.pm.PackageManager;
 import android.media.MediaPlayer;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.view.View;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ListAdapter;
-import android.widget.ListView;
 import android.widget.Spinner;
 import android.widget.Switch;
-import android.widget.Toast;
 
+import com.google.android.material.internal.TextWatcherAdapter;
 import com.google.android.material.textfield.TextInputEditText;
 import com.teamworkanalytics.simapp.config.Config;
 import com.teamworkanalytics.simapp.services.AudioService;
@@ -39,25 +38,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.Set;
-
-import io.realm.Realm;
-import io.realm.mongodb.App;
-import io.realm.mongodb.AppConfiguration;
-import io.realm.mongodb.Credentials;
-import io.realm.mongodb.mongo.MongoClient;
-import io.realm.mongodb.mongo.MongoCollection;
-import io.realm.mongodb.mongo.MongoDatabase;
-import okhttp3.Call;
-import okhttp3.Callback;
-import okhttp3.MediaType;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.RequestBody;
-import okhttp3.Response;
-
-import org.bson.Document;
 
 public class MainActivity extends AppCompatActivity {
     // TODO: try configure app to increase background runtime/ always run on background
@@ -69,8 +50,6 @@ public class MainActivity extends AppCompatActivity {
     private static final String FIREBASE_NOTIFICATION_CHANNEL_ID = "firebase_notification_channel";
     private static final String FIREBASE_NOTIFICATION_CHANNEL_NAME = "Analytic Simulation Messaging Service";
     private static final String FIREBASE_NOTIFICATION_CHANNEL_DESCRIPTION = "Notification channel for messaging teaching team/nurses via Firebase messaging service.";
-    private String pcServerIp;
-    private String currentRole;
 
     private Config config;
 
@@ -94,11 +73,30 @@ public class MainActivity extends AppCompatActivity {
         hasSimulationStarted = false;
         changeSimulationStatus(hasSimulationStarted);
 
-        // Set default values for IP Address and current Value.
-        currentRole = config.getActualUser();
-        pcServerIp = config.getMasterServerIP();
-        setIPAddress();
-        setCurrentRole();
+        // Add Listeners
+        EditText editTextAddress = findViewById(R.id.ipAddressText);
+        editTextAddress.setText(config.getMasterServerIP());
+        editTextAddress.addTextChangedListener(new SimpleTextWatcher(s -> {
+            config.setMasterServerIP(s);
+        }));
+
+        EditText currentUserText = findViewById(R.id.currentUserText);
+        currentUserText.setText(config.getCurrentUser());
+        currentUserText.addTextChangedListener(new SimpleTextWatcher(s -> {
+            config.setCurrentUser(s);
+        }));
+
+        EditText simulationIdText = findViewById(R.id.simulationIdText);
+        simulationIdText.setText(String.valueOf(config.getCurrentSimulationId()));
+        simulationIdText.addTextChangedListener(new SimpleTextWatcher(s -> {
+
+            try {
+                int simulationId = Integer.parseInt(s);
+                config.setCurrentSimulationId(simulationId);
+            } catch (NumberFormatException e) {
+                Log.e("UI", "Error setting the Simulation ID");
+            }
+        }));
 
         listAllAudios();
     }
@@ -196,13 +194,6 @@ public class MainActivity extends AppCompatActivity {
         manager.createNotificationChannel(channel);
     }
 
-    private void setIPAddress() {
-        ((EditText) findViewById(R.id.ipAddressText)).setText(pcServerIp);
-    }
-
-    private void setCurrentRole() {
-        ((EditText) findViewById(R.id.currentUserText)).setText(currentRole);
-    }
 
     // In your Activity or Fragment
     private Map<Integer, Class> InitialiseAvailableServicesMap() {
@@ -233,8 +224,9 @@ public class MainActivity extends AppCompatActivity {
                 Class classService = this.allFeatureFlagServicesMap.get(id);
                 Intent service = new Intent(this, classService);
 
-                service.putExtra(Config.ACTUAL_ROLE_KEY, currentRole);
-                service.putExtra(Config.MASTER_SERVER_IP_KEY, pcServerIp);
+                service.putExtra(Config.CURRENT_ROLE_KEY, config.getCurrentUser());
+                service.putExtra(Config.MASTER_SERVER_IP_KEY, config.getMasterServerIP());
+                service.putExtra(Config.CURRENT_SIMULATION0_ID_KEY, config.getCurrentSimulationId());
 
                 this.availableServices.add(service);
             }
@@ -244,7 +236,7 @@ public class MainActivity extends AppCompatActivity {
     private void startAllAvailableServices() {
         for (Intent service : this.availableServices) {
 //            ContextCompat.startForegroundService(this, service);
-            startService(service);
+            startForegroundService(service);
         }
     }
 
@@ -317,18 +309,18 @@ public class MainActivity extends AppCompatActivity {
 
     public void onStartButtonClick(View view) {
         // Start logic
-        this.setAllAvailableServices(this.getAllFeatureFlagServices());
-        this.startAllAvailableServices();
+        setAllAvailableServices(getAllFeatureFlagServices());
+        startAllAvailableServices();
         // Change the current simulation status
-        this.changeSimulationStatus(true);
+        changeSimulationStatus(true);
     }
 
     public void onStopButtonClick(View view) {
         // Stop logic
         // Stop all services and their Threads.
         // Change the current simulation status
-        this.changeSimulationStatus(false);
-        this.stopAllAvailableServices();
+        changeSimulationStatus(false);
+        stopAllAvailableServices();
     }
 
 
@@ -392,5 +384,16 @@ public class MainActivity extends AppCompatActivity {
 //            throw new RuntimeException(e);
 //        }
     }
+
+    private static class SimpleTextWatcher implements android.text.TextWatcher {
+        interface OnChange { void onChange(String s); }
+        private final OnChange cb;
+        SimpleTextWatcher(OnChange cb) { this.cb = cb; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+        @Override public void afterTextChanged(android.text.Editable s) { cb.onChange(s.toString()); }
+    }
+
+
 }
 

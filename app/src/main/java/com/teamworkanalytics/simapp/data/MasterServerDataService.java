@@ -24,6 +24,7 @@ import java.util.concurrent.Executors;
 public class MasterServerDataService extends Thread {
     private Socket socket;
     private String masterServerIP;
+    private MasterServerConnector masterServerConnector;
     private ExecutorService executor;
     private String currentRole;
 
@@ -32,16 +33,17 @@ public class MasterServerDataService extends Thread {
      * @throws IOException
      */
     public MasterServerDataService() throws IOException {
-
         this.executor = Executors.newSingleThreadExecutor(); // Shared executor
+        this.masterServerConnector = new MasterServerConnector();
     }
 
     public void setCurrentRole(String currentRole) {
         this.currentRole = currentRole;
     }
 
-    public void setMasterServerIP(String masterServerIP) {
-        this.masterServerIP = masterServerIP;
+    public void setMasterServerIP(String serverIP) {
+        masterServerIP = serverIP;
+        masterServerConnector.setMasterServerIP(masterServerIP);
     }
 
     public void run() {
@@ -80,7 +82,7 @@ public class MasterServerDataService extends Thread {
                     public void run() {
                         Log.d("ServerThread", "Received Data: " + receivedData);
                         String modifiedData = modifyUserData(receivedData);
-                        forwardDataToNodeJsServer(modifiedData);
+                        masterServerConnector.sendHeartRateData(modifiedData);
                     }
                 });
             }
@@ -106,38 +108,6 @@ public class MasterServerDataService extends Thread {
         } catch (Exception e) {
             e.printStackTrace();
             return data; // Return original data in case of error
-        }
-    }
-
-    private void forwardDataToNodeJsServer(String data) {
-        if (masterServerIP == null) {
-            Log.e("DataThread", "PC Server IP is not available.");
-            return;
-        }
-        try {
-            URL url = new URL("http://" + masterServerIP + ":3168/data"); // Use the fetched IP
-            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json");
-            conn.setDoOutput(true);
-
-            OutputStream os = conn.getOutputStream();
-            os.write(data.getBytes("UTF-8")); // Specify charset
-            os.flush();
-            os.close();
-
-            int responseCode = conn.getResponseCode();
-            if (responseCode == HttpURLConnection.HTTP_OK) {
-                // Handle success
-                Log.d("DataThread", "Successfully forwarded data. Response: " + responseCode);
-            } else {
-                // Handle server error
-                Log.d("DataThread", "Error forwarding data. Response: " + responseCode);
-            }
-
-            conn.disconnect();
-        } catch (Exception e) {
-            e.printStackTrace();
         }
     }
 }
