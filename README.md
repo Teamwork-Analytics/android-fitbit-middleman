@@ -36,3 +36,17 @@ to Notification, and enable notification for this application (System Fitbit Con
 ## How to run
 After installation, find the app on the phone to open it. The application should start working once opened.
 
+## Messaging feature (fitbit-receiver <-> watch)
+
+While the Fitbit sensor service (`FitbitService`) is running, this app is the relay between `fitbit-receiver` and the Fitbit companion/watch:
+
+- Runs a persistent local HTTP server on loopback port `Config.HOSTING_PORT` (4000), serving:
+  - `POST /data` — existing sensor-data ingestion from the Fitbit companion, forwarded to `fitbit-receiver`, unchanged.
+  - `GET /pending-message` — polled by the Fitbit companion; returns a queued message (204 if none) to relay to the watch.
+  - `POST /button-response` — the companion posts a watch button click here; it's forwarded up to `fitbit-receiver` over the WebSocket connection below.
+- Opens a WebSocket connection to `fitbit-receiver` at `ws://<masterServerIP>:<Config.MASTER_SERVER_PORT>/ws?deviceId=<currentRole>`, reconnecting with exponential backoff if dropped. Messages pushed from the receiver's `/notify` form are queued for the companion to pick up on its next poll.
+
+The phone<->companion hop uses polling (not a WebSocket) because the Fitbit companion sandbox on this project's target devices/SDK version (`@fitbit/sdk` 6.1.0, `atlas`/`vulcan` build targets) does not support the companion WebSocket API — `fetch()` is the confirmed-working networking API for that hop. The phone<->`fitbit-receiver` hop is unaffected by that limitation (native Android networking, not sandboxed) and stays on WebSocket.
+
+Since neither `com.sun.net.httpserver` nor a WebSocket library is available/added as a dependency on Android, `LocalHttpServer` hand-parses the small HTTP subset the companion sends. See `LocalHttpServer` and `WebSocketNotifierClient` in `com.teamworkanalytics.simapp.data`, wired together in `FitbitService`.
+

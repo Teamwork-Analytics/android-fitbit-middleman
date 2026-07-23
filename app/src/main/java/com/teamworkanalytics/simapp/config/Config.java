@@ -7,7 +7,7 @@ public class Config {
     private static final String ACTUAL_USER = "blue"; // !!ChangeMe: Replace with actual user/role until login page done
     private static final String MASTER_SERVER_IP = "49.127.33.177"; // !!ChangeMe: Check the IP for the PC.
     public static final int CURRENT_SIMULATION_ID = 200;
-    public static final int HOSTING_PORT = 9000;
+    public static final int HOSTING_PORT = 3000;
     public static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 100;
     public static final String FIREBASE_NOTIFICATION_CHANNEL_ID = "firebase_notification_channel";
     public static final String FIREBASE_NOTIFICATION_CHANNEL_NAME = "Analytic Simulation Messaging Service";

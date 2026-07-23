@@ -110,6 +110,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             requestAudioPermissionTiramisu();
         }
+        requestNotificationPermission();
     }
 
     @Override

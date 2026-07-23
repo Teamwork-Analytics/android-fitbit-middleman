@@ -44,9 +44,9 @@ public class MasterServerConnector {
         baseServerURL = "http://" + masterServerIP + ":" + MASTER_SERVER_PORT + "/"; // Use the fetched IP
     }
 
-    public void sendHeartRateData(String data) {
+    public void sendHeartRateData(int simulationId, String data) {
         try {
-            URL url = new URL(baseServerURL + "data");
+            URL url = new URL(baseServerURL + "api/simulations/" + simulationId + "/data");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setRequestMethod("POST");
             conn.setRequestProperty("Content-Type", "application/json");
